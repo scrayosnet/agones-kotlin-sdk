@@ -18,7 +18,7 @@ jackson = "2.23.0"
 freemarker = "2.3.35"
 logback = "1.6.8"
 bouncycastle = "1.87"
-lz4 = "1.14.1"
+lz4 = "1.15.0"
 snappy = "1.1.10.12"
 
 [libraries]
