@@ -11,7 +11,7 @@ slf4j = "2.0.20"
 log4j = "2.26.1"
 kotlinx-serialization = "1.13.0"
 testcontainers = "2.0.5"
-mockk = "1.14.12"
+mockk = "1.14.13"
 # transitive dependencies that are only raised through constraints, to leave their vulnerable versions behind
 guava = "33.7.2-android"
 jackson = "2.23.0"
