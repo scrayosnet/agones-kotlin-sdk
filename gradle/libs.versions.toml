@@ -62,7 +62,7 @@ log4j = ["log4j-core", "log4j-slf4j"]
 [plugins]
 javaLibrary = { id = "org.gradle.java-library" }
 kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
-dokka = { id = "org.jetbrains.dokka", version = "2.3.0" }
+dokka = { id = "org.jetbrains.dokka", version = "2.3.1" }
 kover = { id = "org.jetbrains.kotlinx.kover", version = "0.9.11" }
 protobuf = { id = "com.google.protobuf", version = "0.10.1" }
 sonarqube = { id = "org.sonarqube", version = "7.6.0.18749" }
