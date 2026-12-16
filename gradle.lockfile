@@ -2,7 +2,7 @@
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
 # To regenerate this file, run: ./gradlew :dependencies --write-locks
-at.yawk.lz4:lz4-java:1.15.0=testCompileProtoPath,testRuntimeClasspath
+at.yawk.lz4:lz4-java:1.16.0=testCompileProtoPath,testRuntimeClasspath
 biz.aQute.bnd:biz.aQute.bnd.annotation:7.1.0=testCompileClasspath
 ch.qos.logback:logback-classic:1.6.8=ktlint
 ch.qos.logback:logback-core:1.6.8=ktlint
@@ -138,11 +138,11 @@ org.codehaus.mojo:animal-sniffer-annotations:1.28=compileClasspath,compileProtoP
 org.codehaus.woodstox:stax2-api:4.3.1=dokkaHtmlGeneratorRuntimeResolver~internal
 org.ec4j.core:ec4j-core:1.1.1=ktlint,ktlintBaselineReporter,ktlintRuleset
 org.freemarker:freemarker:2.3.35=dokkaHtmlGeneratorRuntimeResolver~internal
-org.jetbrains.dokka:analysis-kotlin-symbols:2.3.0=dokkaHtmlGeneratorRuntimeResolver~internal
-org.jetbrains.dokka:analysis-markdown:2.3.0=dokkaHtmlGeneratorRuntimeResolver~internal
-org.jetbrains.dokka:dokka-base:2.3.0=dokkaHtmlGeneratorRuntimeResolver~internal,dokkaHtmlPluginIntransitiveResolver~internal
-org.jetbrains.dokka:dokka-core:2.3.0=dokkaHtmlGeneratorRuntimeResolver~internal
-org.jetbrains.dokka:templating-plugin:2.3.0=dokkaHtmlGeneratorRuntimeResolver~internal,dokkaHtmlPluginIntransitiveResolver~internal
+org.jetbrains.dokka:analysis-kotlin-symbols:2.3.1=dokkaHtmlGeneratorRuntimeResolver~internal
+org.jetbrains.dokka:analysis-markdown:2.3.1=dokkaHtmlGeneratorRuntimeResolver~internal
+org.jetbrains.dokka:dokka-base:2.3.1=dokkaHtmlGeneratorRuntimeResolver~internal,dokkaHtmlPluginIntransitiveResolver~internal
+org.jetbrains.dokka:dokka-core:2.3.1=dokkaHtmlGeneratorRuntimeResolver~internal
+org.jetbrains.dokka:templating-plugin:2.3.1=dokkaHtmlGeneratorRuntimeResolver~internal,dokkaHtmlPluginIntransitiveResolver~internal
 org.jetbrains.kotlin:abi-tools-api:2.3.21=kotlinInternalAbiValidation
 org.jetbrains.kotlin:abi-tools:2.3.21=kotlinInternalAbiValidation
 org.jetbrains.kotlin:kotlin-build-tools-api:2.4.0=kotlinAbiValidationCompatClasspath
