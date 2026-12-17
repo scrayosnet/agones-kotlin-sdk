@@ -6,7 +6,7 @@ import java.net.URI
 
 // provide general GAV coordinates
 group = "net.scrayos"
-version = "6.1.2-SNAPSHOT"
+version = "7.0.0-SNAPSHOT"
 description = "Agones Client SDK (Kotlin/Java)"
 
 // raise vulnerable transitive dependencies of the plugins (dokka, kover) to their fixed versions

@@ -10,11 +10,11 @@
 [![Discord Community](https://shields.io/discord/1351591265887719508?label=discord)](https://discord.gg/xZ4wbuuKZf "Discord Community")
 
 Agones Kotlin SDK is a [gRPC][grpc-docs] client/binding that wraps the raw protobuf stubs and communication with
-[Agones][agones-project] SDK. The Agones Client SDK provides the interface for lifecycle management, metadata and player
-tracking of the individual GameServer instances within Agones. The different interfaces need to be used in order to
-inform the controller of Agones about the current state of this instance. Each instance has its own endpoint for the
-receiving of API calls (gRPC and REST), that is launched next to the container of the instance within the same pod. The
-client SDK stays in contact with that Endpoint throughout the whole lifetime of the instance.
+[Agones][agones-project] SDK. The Agones Client SDK provides the interface for lifecycle management, metadata and state
+tracking (Counters and Lists) of the individual GameServer instances within Agones. The different interfaces need to be
+used in order to inform the controller of Agones about the current state of this instance. Each instance has its own
+endpoint for the receiving of API calls (gRPC and REST), that is launched next to the container of the instance within
+the same pod. The client SDK stays in contact with that Endpoint throughout the whole lifetime of the instance.
 
 We needed to implement our own Agones Client SDK because there is no official SDK and the existing alternatives are all
 sparsely documented (at best) and some mandatory methods from the SDK specification are missing. Therefore, we started
@@ -26,7 +26,6 @@ Agones mappings every time that there is an API change.
 * **Full gRPC Integration** – Communicates directly with the Agones sidecar via gRPC.
 * **Lifecycle Management** – Easily mark GameServers as ready, allocated, reserved, or shutdown.
 * **Metadata Support** – Set and retrieve GameServer labels and annotations.
-* **Player Tracking** – Report player connections and manage player capacity.
 * **Counts and Lists** – Complete support for the Counters and Lists API.
 * **Customizable gRPC Runtime** – Use any compatible gRPC transport (Netty, Netty-shaded, …).
 * **Actively Maintained & Tested** – CI with test coverage, SonarCloud quality metrics.
