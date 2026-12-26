@@ -19,7 +19,7 @@ freemarker = "2.3.35"
 logback = "1.6.10"
 bouncycastle = "1.87"
 lz4 = "1.16.0"
-snappy = "1.1.10.12"
+snappy = "1.1.10.13"
 
 [libraries]
 protobuf-kotlin = { group = "com.google.protobuf", name = "protobuf-kotlin", version.ref = "protobuf" }
