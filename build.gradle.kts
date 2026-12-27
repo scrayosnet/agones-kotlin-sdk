@@ -68,9 +68,12 @@ dependencies {
     constraints {
         // guava comes in through gRPC and is part of what consumers of the SDK resolve
         implementation(libs.guava)
-        testImplementation(libs.lz4)
-        testImplementation(libs.snappy)
     }
+}
+
+// kotest only needs the kafka client for kafka containers, and it is regularly vulnerable
+configurations.testImplementation {
+    exclude(group = "org.apache.kafka", module = "kafka-clients")
 }
 
 // raise vulnerable transitive dependencies of the build tooling, whose configurations the plugins create lazily

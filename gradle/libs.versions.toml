@@ -18,8 +18,6 @@ jackson = "2.23.1"
 freemarker = "2.3.35"
 logback = "1.6.10"
 bouncycastle = "1.87"
-lz4 = "1.16.0"
-snappy = "1.1.10.13"
 
 [libraries]
 protobuf-kotlin = { group = "com.google.protobuf", name = "protobuf-kotlin", version.ref = "protobuf" }
@@ -50,8 +48,6 @@ freemarker = { group = "org.freemarker", name = "freemarker", version.ref = "fre
 logback-core = { group = "ch.qos.logback", name = "logback-core", version.ref = "logback" }
 logback-classic = { group = "ch.qos.logback", name = "logback-classic", version.ref = "logback" }
 bouncycastle = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
-lz4 = { group = "at.yawk.lz4", name = "lz4-java", version.ref = "lz4" }
-snappy = { group = "org.xerial.snappy", name = "snappy-java", version.ref = "snappy" }
 
 [bundles]
 kotest = ["kotest-runner", "kotest-testcontainers", "kotest-assertions-json"]
