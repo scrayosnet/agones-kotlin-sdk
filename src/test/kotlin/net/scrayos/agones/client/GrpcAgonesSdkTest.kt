@@ -49,7 +49,7 @@ internal class GrpcAgonesSdkTest {
 
     @Container
     private val sdkContainer: GenericContainer<*> = GenericContainer(
-        DockerImageName.parse("us-docker.pkg.dev/agones-images/release/agones-sdk:1.58.0"),
+        DockerImageName.parse("us-docker.pkg.dev/agones-images/release/agones-sdk:1.63.0"),
     )
         .withCommand(
             "--local",
@@ -57,7 +57,7 @@ internal class GrpcAgonesSdkTest {
             "--sdk-name=AgonesClientSDK",
             "--grpc-port=$GRPC_PORT",
             "--http-port=$HTTP_PORT",
-            "--feature-gates=PlayerTracking=true&SidecarContainers=true",
+            "--feature-gates=SidecarContainers=true",
         )
         .withExposedPorts(GRPC_PORT, HTTP_PORT)
         .waitingFor(
@@ -467,6 +467,387 @@ internal class GrpcAgonesSdkTest {
     }
 
     @Nested
+    inner class StableTest {
+
+        @Test
+        @DisplayName("Should get counter count")
+        fun shouldGetCounterCount() = runTest {
+            // when, then
+            assertEquals(1, sdk.counterCount("rooms"))
+        }
+
+        @Test
+        @DisplayName("Should not get unknown counter count")
+        fun shouldNotGetUnknownCounterCount() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.counterCount("invalid")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid Counter not found", ex.description)
+        }
+
+        @ParameterizedTest(name = "#counterCount(\"rooms\", {0})")
+        @ValueSource(longs = [3, 5, 7, 9])
+        @DisplayName("Should set counter count")
+        fun shouldSetCounterCount(count: Long) = runTest {
+            // when
+            sdk.counterCount("rooms", count)
+
+            // then
+            assertEquals(count, sdk.counterCount("rooms"))
+        }
+
+        @Test
+        @DisplayName("Should throw on set unknown counter count")
+        fun shouldThrowOnSetUnknownCounterCount() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.counterCount("invalid")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid Counter not found", ex.description)
+        }
+
+        @Test
+        @DisplayName("Should increment counter")
+        fun shouldIncrementCounter() = runTest {
+            // when, then
+            assertEquals(1, sdk.counterCount("rooms"))
+            sdk.incrementCounter("rooms")
+            assertEquals(2, sdk.counterCount("rooms"))
+            sdk.incrementCounter("rooms")
+            assertEquals(3, sdk.counterCount("rooms"))
+            sdk.incrementCounter("rooms")
+            assertEquals(4, sdk.counterCount("rooms"))
+        }
+
+        @Test
+        @DisplayName("Should throw on increment unknown counter")
+        fun shouldThrowOnIncrementUnknownCounter() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.counterCount("invalid")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid Counter not found", ex.description)
+        }
+
+        @Test
+        @DisplayName("Should throw on increment counter beyond capacity")
+        fun shouldThrowOnIncrementCounterBeyondCapacity() = runTest {
+            // given
+            sdk.counterCapacity("rooms", 2)
+            sdk.decrementCounter("rooms")
+
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.incrementCounter("invalid")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid Counter not found", ex.description)
+        }
+
+        @Test
+        @DisplayName("Should increment counter")
+        fun shouldDecrementCounter() = runTest {
+            // given
+            sdk.counterCount("rooms", 10)
+
+            // when, then
+            assertEquals(10, sdk.counterCount("rooms"))
+            sdk.decrementCounter("rooms")
+            assertEquals(9, sdk.counterCount("rooms"))
+            sdk.decrementCounter("rooms")
+            assertEquals(8, sdk.counterCount("rooms"))
+            sdk.decrementCounter("rooms")
+            assertEquals(7, sdk.counterCount("rooms"))
+        }
+
+        @Test
+        @DisplayName("Should throw on increment unknown counter")
+        fun shouldThrowOnDecrementUnknownCounter() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.counterCount("invalid", 7)
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid Counter not found", ex.description)
+        }
+
+        @Test
+        @DisplayName("Should throw on decrement counter below zero")
+        fun shouldThrowOnDecrementCounterBelowZero() = runTest {
+            // given
+            sdk.decrementCounter("rooms")
+
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.decrementCounter("rooms")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals(
+                "out of range. Count must be within range [0,Capacity]. Found Count: -1, Capacity: 10",
+                ex.description,
+            )
+        }
+
+        @Test
+        @DisplayName("Should get counter capacity")
+        fun shouldGetCounterCapacity() = runTest {
+            // when, then
+            assertEquals(10, sdk.counterCapacity("rooms"))
+        }
+
+        @Test
+        @DisplayName("Should not get unknown counter capacity")
+        fun shouldThrowOnGetUnknownCounterCapacity() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.counterCapacity("invalid")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid Counter not found", ex.description)
+        }
+
+        @ParameterizedTest(name = "#counterCapacity(\"rooms\", {0})")
+        @ValueSource(longs = [10, 15, 100, 1000, 10000])
+        @DisplayName("Should set counter capacity")
+        fun shouldSetCounterCapacity(capacity: Long) = runTest {
+            // when
+            sdk.counterCapacity("rooms", capacity)
+
+            // then
+            assertEquals(capacity, sdk.counterCapacity("rooms"))
+        }
+
+        @ParameterizedTest(name = "#counterCapacity(\"rooms\", {0})")
+        @ValueSource(longs = [-1L, -100L, -1337L, -100000L])
+        @DisplayName("Should throw on set negative counter capacity")
+        fun shouldThrowOnSetNegativeCounterCapacity(capacity: Long) = runTest {
+            // when, then
+            val ex = assertFailsWith<IllegalArgumentException> {
+                sdk.counterCapacity("rooms", capacity)
+            }
+            assertEquals("The supplied capacity '$capacity' is not positive!", ex.message)
+        }
+
+        @Test
+        @DisplayName("Should throw on set unknown counter capacity")
+        fun shouldThrowOnSetUnknownCounterCapacity() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.counterCapacity("invalid", 10)
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid Counter not found", ex.description)
+        }
+
+        @Test
+        @DisplayName("Should get list size")
+        fun shouldGetListSize() = runTest {
+            // when, then
+            assertEquals(3, sdk.listSize("players"))
+        }
+
+        @Test
+        @DisplayName("Should not get unknown list size")
+        fun shouldNotGetUnknownListSize() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.listSize("invalid")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid List not found", ex.description)
+        }
+
+        @Test
+        @DisplayName("Should get list values")
+        fun shouldGetListValues() = runTest {
+            // when
+            val values = sdk.listValues("players")
+            // then
+            assertNotNull(values)
+            assertContains(values, "test0")
+            assertContains(values, "test1")
+            assertContains(values, "test2")
+        }
+
+        @Test
+        @DisplayName("Should not get unknown list values")
+        fun shouldNotGetUnknownListValues() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.listValues("invalid")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid List not found", ex.description)
+        }
+
+        @Test
+        @DisplayName("Should contain list value")
+        fun shouldContainListValue() = runTest {
+            // when
+            val contains = sdk.listContains("players", "test0")
+
+            // then
+            assertNotNull(contains)
+            assertTrue(contains)
+        }
+
+        @Test
+        @DisplayName("Should not contain missing list value")
+        fun shouldNotContainMissingListValue() = runTest {
+            // when
+            val contains = sdk.listContains("players", "test4")
+
+            // then
+            assertNotNull(contains)
+            assertFalse(contains)
+        }
+
+        @Test
+        @DisplayName("Should not contain list value for unknown list")
+        fun shouldNotContainListValueForUnknownList() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.listContains("invalid", "test0")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid List not found", ex.description)
+        }
+
+        @ParameterizedTest(name = "#addListValue(\"players\", {0})")
+        @ValueSource(strings = ["test3", "agones", "justchunks"])
+        @DisplayName("Should add list value")
+        fun shouldAddListValue(value: String) = runTest {
+            // when
+            sdk.addListValue("players", value)
+
+            // then
+            assertEquals(4, sdk.listSize("players"))
+            val values = sdk.listValues("players")
+            assertNotNull(values)
+            assertContains(values, value)
+        }
+
+        @Test
+        @DisplayName("Should not add existing list value")
+        fun shouldThrowOnAddExistingListValue() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.addListValue("players", "test0")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("already exists. Value: test0 already in List: players", ex.description)
+        }
+
+        @Test
+        @DisplayName("Should throw on add list value for unknown list")
+        fun shouldThrowOnAddListValueForUnknownList() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.addListValue("invalid", "test")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid List not found", ex.description)
+        }
+
+        @Test
+        @DisplayName("Should throw on add list value for list at capacity")
+        fun shouldThrowOnAddListValueForListAtCapacity() = runTest {
+            // given
+            sdk.listCapacity("players", 3)
+
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.addListValue("players", "test3")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals(
+                "out of range. No available capacity. Current Capacity: 3, List Size: 3",
+                ex.description,
+            )
+        }
+
+        @Test
+        @DisplayName("Should remove list value")
+        fun shouldRemoveListValue() = runTest {
+            // when
+            sdk.removeListValue("players", "test0")
+
+            // then
+            assertEquals(2, sdk.listSize("players"))
+            val values = sdk.listValues("players")
+            assertNotNull(values)
+            assertFalse(values.contains("test0"))
+        }
+
+        @Test
+        @DisplayName("Should not remove missing list value")
+        fun shouldThrowOnRemoveMissingListValue() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.removeListValue("players", "test3")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. Value: test3 not found in List: players", ex.description)
+        }
+
+        @Test
+        @DisplayName("Should throw on remove list value for unknown list")
+        fun shouldThrowOnRemoveListValueForUnknownList() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.removeListValue("invalid", "test0")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid List not found", ex.description)
+        }
+
+        @Test
+        @DisplayName("Should get list capacity")
+        fun shouldGetListCapacity() = runTest {
+            // when, then
+            assertEquals(100, sdk.listCapacity("players"))
+        }
+
+        @Test
+        @DisplayName("Should not get unknown list capacity")
+        fun shouldNotGetUnknownListCapacity() = runTest {
+            // when, then
+            val ex = assertFailsWith<StatusException> {
+                sdk.listCapacity("invalid")
+            }
+            assertEquals(Status.Code.UNKNOWN, ex.status.code)
+            assertEquals("not found. invalid List not found", ex.description)
+        }
+
+        @ParameterizedTest(name = "#listCapacity(\"players\", {0})")
+        @ValueSource(longs = [0, 10, 15, 100])
+        @DisplayName("Should set list capacity")
+        fun shouldSetListCapacity(capacity: Long) = runTest {
+            // when
+            sdk.listCapacity("players", capacity)
+
+            // then
+            assertEquals(capacity, sdk.listCapacity("players"))
+        }
+
+        @ParameterizedTest(name = "#listCapacity(\"players\", {0})")
+        @ValueSource(longs = [-1L, -100L, -1337L, -100000L])
+        @DisplayName("Should throw on set negative list capacity")
+        fun shouldThrowOnSetNegativeListCapacity(capacity: Long) = runTest {
+            // when, then
+            val ex = assertFailsWith<IllegalArgumentException> {
+                sdk.listCapacity("players", capacity)
+            }
+            assertEquals("The supplied capacity '$capacity' is not positive!", ex.message)
+        }
+    }
+
+    @Nested
+    @Suppress("DEPRECATION")
     inner class BetaTest {
 
         @Test
@@ -490,7 +871,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.counterCount("invalid")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid Counter not found", ex.status.description)
+            assertEquals("not found. invalid Counter not found", ex.description)
         }
 
         @ParameterizedTest(name = "#counterCount(\"rooms\", {0})")
@@ -518,7 +899,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.counterCount("invalid")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid Counter not found", ex.status.description)
+            assertEquals("not found. invalid Counter not found", ex.description)
         }
 
         @Test
@@ -548,7 +929,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.counterCount("invalid")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid Counter not found", ex.status.description)
+            assertEquals("not found. invalid Counter not found", ex.description)
         }
 
         @Test
@@ -564,7 +945,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.incrementCounter("invalid")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid Counter not found", ex.status.description)
+            assertEquals("not found. invalid Counter not found", ex.description)
         }
 
         @Test
@@ -595,7 +976,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.counterCount("invalid", 7)
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid Counter not found", ex.status.description)
+            assertEquals("not found. invalid Counter not found", ex.description)
         }
 
         @Test
@@ -612,7 +993,7 @@ internal class GrpcAgonesSdkTest {
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
             assertEquals(
                 "out of range. Count must be within range [0,Capacity]. Found Count: -1, Capacity: 10",
-                ex.status.description,
+                ex.description,
             )
         }
 
@@ -637,7 +1018,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.counterCapacity("invalid")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid Counter not found", ex.status.description)
+            assertEquals("not found. invalid Counter not found", ex.description)
         }
 
         @ParameterizedTest(name = "#counterCapacity(\"rooms\", {0})")
@@ -679,7 +1060,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.counterCapacity("invalid", 10)
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid Counter not found", ex.status.description)
+            assertEquals("not found. invalid Counter not found", ex.description)
         }
 
         @Test
@@ -703,7 +1084,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.listSize("invalid")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid List not found", ex.status.description)
+            assertEquals("not found. invalid List not found", ex.description)
         }
 
         @Test
@@ -732,7 +1113,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.listValues("invalid")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid List not found", ex.status.description)
+            assertEquals("not found. invalid List not found", ex.description)
         }
 
         @Test
@@ -774,7 +1155,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.listContains("invalid", "test0")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid List not found", ex.status.description)
+            assertEquals("not found. invalid List not found", ex.description)
         }
 
         @ParameterizedTest(name = "#addListValue(\"players\", {0})")
@@ -805,7 +1186,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.addListValue("players", "test0")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("already exists. Value: test0 already in List: players", ex.status.description)
+            assertEquals("already exists. Value: test0 already in List: players", ex.description)
         }
 
         @Test
@@ -819,7 +1200,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.addListValue("invalid", "test")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid List not found", ex.status.description)
+            assertEquals("not found. invalid List not found", ex.description)
         }
 
         @Test
@@ -836,7 +1217,7 @@ internal class GrpcAgonesSdkTest {
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
             assertEquals(
                 "out of range. No available capacity. Current Capacity: 3, List Size: 3",
-                ex.status.description,
+                ex.description,
             )
         }
 
@@ -867,7 +1248,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.removeListValue("players", "test3")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. Value: test3 not found in List: players", ex.status.description)
+            assertEquals("not found. Value: test3 not found in List: players", ex.description)
         }
 
         @Test
@@ -881,7 +1262,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.removeListValue("invalid", "test0")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid List not found", ex.status.description)
+            assertEquals("not found. invalid List not found", ex.description)
         }
 
         @Test
@@ -905,7 +1286,7 @@ internal class GrpcAgonesSdkTest {
                 betaSdk.listCapacity("invalid")
             }
             assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("not found. invalid List not found", ex.status.description)
+            assertEquals("not found. invalid List not found", ex.description)
         }
 
         @ParameterizedTest(name = "#listCapacity(\"players\", {0})")
@@ -937,230 +1318,6 @@ internal class GrpcAgonesSdkTest {
         }
     }
 
-    @Nested
-    inner class AlphaTest {
-
-        @BeforeEach
-        fun beforeEach() = runTest {
-            // obtain an alpha sdk
-            val alphaSdk: Alpha = sdk.alpha()
-
-            // when
-            alphaSdk.playerCapacity(64)
-        }
-
-        @Test
-        @DisplayName("Should connect player")
-        fun shouldConnectPlayer() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-            val playerId = "a"
-
-            // when, then
-            assertTrue(alphaSdk.playerConnect(playerId))
-            assertTrue(alphaSdk.isPlayerConnected(playerId))
-        }
-
-        @Test
-        @DisplayName("Should throw on player connect above capacity limit")
-        fun shouldThrowOnConnectPlayerOnCapacityLimit() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-            val playerId = "a"
-
-            // when
-            alphaSdk.playerCapacity(0)
-
-            // then
-            val ex = assertFailsWith<StatusException> {
-                alphaSdk.playerConnect(playerId)
-            }
-            assertEquals(Status.Code.UNKNOWN, ex.status.code)
-            assertEquals("Players are already at capacity", ex.status.description)
-        }
-
-        @Test
-        @DisplayName("Should rethrow normal exception on error during player connect")
-        fun shouldRethrowOnConnectPlayerException() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-            val playerId = "a"
-
-            // when
-            sdk.close()
-
-            // then
-            val exception = assertFailsWith<StatusException> {
-                alphaSdk.playerConnect(playerId)
-            }
-            val status = exception.status
-            assertEquals(Status.Code.UNAVAILABLE, status.code)
-            assertEquals(status.description, "Channel shutdown invoked")
-        }
-
-        @Test
-        @DisplayName("Should not connect already connected player")
-        fun shouldNotConnectAlreadyConnectedPlayer() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-            val playerId = "a"
-
-            // when, then
-            assertTrue(alphaSdk.playerConnect(playerId))
-            assertFalse(alphaSdk.playerConnect(playerId))
-        }
-
-        @Test
-        @DisplayName("Should disconnect player")
-        fun shouldDisconnectPlayer() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-            val playerId = "a"
-
-            // when
-            alphaSdk.playerConnect(playerId)
-
-            // then
-            assertTrue(alphaSdk.playerDisconnect(playerId))
-        }
-
-        @Test
-        @DisplayName("Should not disconnect unconnected player")
-        fun shouldNotDisconnectPlayerIfNotConnected() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-            val playerId = "a"
-
-            // when, then
-            assertFalse(alphaSdk.playerDisconnect(playerId))
-        }
-
-        @Test
-        @DisplayName("Should get empty connected players")
-        fun shouldGetConnectedPlayersEmpty() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-
-            // when, then
-            assertEquals(0, alphaSdk.connectedPlayers().size)
-        }
-
-        @Test
-        @DisplayName("Should get populated connected players")
-        fun shouldGetConnectedPlayersPopulated() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-            val playerId1 = "a"
-            val playerId2 = "b"
-            val playerId3 = "c"
-
-            // when
-            alphaSdk.playerConnect(playerId1)
-            alphaSdk.playerConnect(playerId2)
-            alphaSdk.playerConnect(playerId3)
-
-            // then
-            assertEquals(3, alphaSdk.connectedPlayers().size)
-            val connectedPlayers: List<String> = alphaSdk.connectedPlayers()
-            assertContains(connectedPlayers, playerId1)
-            assertContains(connectedPlayers, playerId2)
-            assertContains(connectedPlayers, playerId3)
-        }
-
-        @Test
-        @DisplayName("Should get connected player")
-        fun shouldGetConnectedPlayer() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-            val playerId = "apple"
-
-            // when
-            alphaSdk.playerConnect(playerId)
-
-            // then
-            assertTrue(alphaSdk.isPlayerConnected(playerId))
-        }
-
-        @Test
-        @DisplayName("Should not get disconnected player")
-        fun shouldNotGetDisconnectedPlayer() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-
-            // when, then
-            assertFalse(alphaSdk.isPlayerConnected("a"))
-        }
-
-        @Test
-        @DisplayName("Should get player count empty")
-        fun shouldGetPlayerCountEmpty() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-
-            // when
-            val playerCount: Long = alphaSdk.playerCount()
-
-            // then
-            assertEquals(0L, playerCount)
-        }
-
-        @Test
-        @DisplayName("Should get player count with players")
-        fun shouldGetPlayerCount() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-            alphaSdk.playerConnect("a")
-            alphaSdk.playerConnect("b")
-            alphaSdk.playerConnect("c")
-
-            // when
-            val playerCount: Long = alphaSdk.playerCount()
-
-            // then
-            assertEquals(3L, playerCount)
-        }
-
-        @ParameterizedTest(name = "#playerCapacity({0})")
-        @ValueSource(longs = [0L, 10L, 1337L, 100000L])
-        @DisplayName("Should set player capacity")
-        fun shouldSetPlayerCapacity(capacity: Long) = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-
-            // when
-            alphaSdk.playerCapacity(capacity)
-
-            // then
-            assertEquals(capacity, alphaSdk.playerCapacity())
-        }
-
-        @ParameterizedTest(name = "#playerCapacity({0})")
-        @ValueSource(longs = [-1L, -100L, -1337L, -100000L])
-        @DisplayName("Should throw IAE on negative player capacity")
-        fun shouldThrowOnNegativeCapacity(capacity: Long) = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-
-            // when, then
-            assertFailsWith<java.lang.IllegalArgumentException> {
-                alphaSdk.playerCapacity(capacity)
-            }
-        }
-
-        @Test
-        @DisplayName("Should get player capacity")
-        fun shouldGetPlayerCapacity() = runTest {
-            // given
-            val alphaSdk: Alpha = sdk.alpha()
-
-            // when
-            val playerCapacity: Long = alphaSdk.playerCapacity()
-
-            // then
-            assertEquals(64L, playerCapacity)
-        }
-    }
-
     private fun containsLogLine(logMessagePart: String, waitMs: Long = 0, count: Int = 1): Boolean =
         getLogLines(logMessagePart, waitMs, count).size == count
 
@@ -1185,9 +1342,16 @@ internal class GrpcAgonesSdkTest {
         return result
     }
 
+    /** The error description without the prefix that the local SDK server adds. */
+    private val StatusException.description: String?
+        get() = status.description?.removePrefix(SDK_ERROR_PREFIX)
+
     companion object {
         private const val GRPC_PORT = 9357
         private const val HTTP_PORT = 9358
         private const val WAIT_TIMEOUT_MILLIS = 7500L
+
+        /** The prefix that the local SDK server adds to all error descriptions. */
+        private const val SDK_ERROR_PREFIX = "agones.dev/agones/pkg/sdkserver.LocalSDKServer: "
     }
 }

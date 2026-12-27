@@ -3,19 +3,16 @@ package net.scrayos.agones.client
 import agones.dev.sdk.SDKGrpcKt
 import agones.dev.sdk.Sdk.Empty
 import agones.dev.sdk.Sdk.GameServer
-import agones.dev.sdk.alpha.Alpha
-import agones.dev.sdk.alpha.count
-import agones.dev.sdk.alpha.playerID
-import agones.dev.sdk.beta.addListValueRequest
-import agones.dev.sdk.beta.counterUpdateRequest
-import agones.dev.sdk.beta.getCounterRequest
-import agones.dev.sdk.beta.getListRequest
-import agones.dev.sdk.beta.list
-import agones.dev.sdk.beta.removeListValueRequest
-import agones.dev.sdk.beta.updateCounterRequest
-import agones.dev.sdk.beta.updateListRequest
+import agones.dev.sdk.addListValueRequest
+import agones.dev.sdk.counterUpdateRequest
 import agones.dev.sdk.duration
+import agones.dev.sdk.getCounterRequest
+import agones.dev.sdk.getListRequest
 import agones.dev.sdk.keyValue
+import agones.dev.sdk.list
+import agones.dev.sdk.removeListValueRequest
+import agones.dev.sdk.updateCounterRequest
+import agones.dev.sdk.updateListRequest
 import com.google.protobuf.Int64Value
 import com.google.protobuf.fieldMask
 import io.grpc.Channel
@@ -29,8 +26,15 @@ import net.scrayos.agones.client.GrpcAgonesSdk.Companion.AGONES_SDK_PORT_ENV_KEY
 import org.slf4j.LoggerFactory
 import java.time.Duration
 import java.util.concurrent.TimeUnit
-import agones.dev.sdk.alpha.SDKGrpcKt as AlphaSDKGrpcKt
 import agones.dev.sdk.beta.SDKGrpcKt as BetaSDKGrpcKt
+import agones.dev.sdk.beta.addListValueRequest as betaAddListValueRequest
+import agones.dev.sdk.beta.counterUpdateRequest as betaCounterUpdateRequest
+import agones.dev.sdk.beta.getCounterRequest as betaGetCounterRequest
+import agones.dev.sdk.beta.getListRequest as betaGetListRequest
+import agones.dev.sdk.beta.list as betaList
+import agones.dev.sdk.beta.removeListValueRequest as betaRemoveListValueRequest
+import agones.dev.sdk.beta.updateCounterRequest as betaUpdateCounterRequest
+import agones.dev.sdk.beta.updateListRequest as betaUpdateListRequest
 
 /**
  * A [GrpcAgonesSdk] represents the gRPC implementation of the [Agones SDK][AgonesSdk]. The implementation is based on
@@ -65,8 +69,8 @@ class GrpcAgonesSdk(
     /** The coroutine-based stub for the communication the external interface of the [Agones SDK][AgonesSdk]. */
     private val stub: SDKGrpcKt.SDKCoroutineStub = SDKGrpcKt.SDKCoroutineStub(channel)
 
-    /** The instance of the encapsulated [Alpha channel][AgonesSdk.Beta] of this [Agones SDK][AgonesSdk]. */
-    private val alphaSdk: AgonesSdk.Alpha = GrpcAlpha(channel)
+    /** The instance of the encapsulated [Alpha channel][AgonesSdk.Alpha] of this [Agones SDK][AgonesSdk]. */
+    private val alphaSdk: AgonesSdk.Alpha = GrpcAlpha()
 
     /** The instance of the encapsulated [Beta channel][AgonesSdk.Beta] of this [Agones SDK][AgonesSdk]. */
     private val betaSdk: AgonesSdk.Beta = GrpcBeta(channel)
@@ -145,6 +149,153 @@ class GrpcAgonesSdk(
         return stub.watchGameServer(Empty.getDefaultInstance())
     }
 
+    override suspend fun counterCount(name: String): Long {
+        // call the endpoint with the counter name and return the response
+        return stub.getCounter(
+            getCounterRequest {
+                this.name = name
+            },
+        ).count
+    }
+
+    override suspend fun counterCount(name: String, value: Long) {
+        // call the endpoint with the counter name and the new count
+        stub.updateCounter(
+            updateCounterRequest {
+                counterUpdateRequest = counterUpdateRequest {
+                    this.name = name
+                    this.count = Int64Value.of(value)
+                }
+            },
+        )
+    }
+
+    override suspend fun incrementCounter(name: String) {
+        // call the endpoint with the counter name
+        stub.updateCounter(
+            updateCounterRequest {
+                counterUpdateRequest = counterUpdateRequest {
+                    this.name = name
+                    this.countDiff = 1L
+                }
+            },
+        )
+    }
+
+    override suspend fun decrementCounter(name: String) {
+        // call the endpoint with the counter name
+        stub.updateCounter(
+            updateCounterRequest {
+                counterUpdateRequest = counterUpdateRequest {
+                    this.name = name
+                    this.countDiff = -1L
+                }
+            },
+        )
+    }
+
+    override suspend fun counterCapacity(name: String): Long {
+        // call the endpoint with the counter name and return the response
+        return stub.getCounter(
+            getCounterRequest {
+                this.name = name
+            },
+        ).capacity
+    }
+
+    override suspend fun counterCapacity(name: String, capacity: Long) {
+        // check that the capacity is valid
+        require(capacity >= 0) {
+            "The supplied capacity '$capacity' is not positive!"
+        }
+
+        // call the endpoint with the counter name and the new capacity
+        stub.updateCounter(
+            updateCounterRequest {
+                counterUpdateRequest = counterUpdateRequest {
+                    this.name = name
+                    this.capacity = Int64Value.of(capacity)
+                }
+            },
+        )
+    }
+
+    override suspend fun listSize(name: String): Int {
+        // call the endpoint with the list name and return the response
+        return stub.getList(
+            getListRequest {
+                this.name = name
+            },
+        ).valuesCount
+    }
+
+    override suspend fun listValues(name: String): List<String> {
+        // call the endpoint with the list name and return the response
+        return stub.getList(
+            getListRequest {
+                this.name = name
+            },
+        ).valuesList
+    }
+
+    override suspend fun listContains(name: String, value: String): Boolean {
+        // call the endpoint with the list name and return the response
+        return stub.getList(
+            getListRequest {
+                this.name = name
+            },
+        ).valuesList.contains(value)
+    }
+
+    override suspend fun addListValue(name: String, value: String) {
+        // call the endpoint with the list name and the entry to be added
+        stub.addListValue(
+            addListValueRequest {
+                this.name = name
+                this.value = value
+            },
+        )
+    }
+
+    override suspend fun removeListValue(name: String, value: String) {
+        // call the endpoint with the list name and the entry to be removed
+        stub.removeListValue(
+            removeListValueRequest {
+                this.name = name
+                this.value = value
+            },
+        )
+    }
+
+    override suspend fun listCapacity(name: String): Long {
+        // call the endpoint with the list name and return the response
+        return stub.getList(
+            getListRequest {
+                this.name = name
+            },
+        ).capacity
+    }
+
+    override suspend fun listCapacity(name: String, capacity: Long) {
+        // check that the capacity is valid
+        require(capacity >= 0) {
+            "The supplied capacity '$capacity' is not positive!"
+        }
+
+        // call the endpoint with the list name and new capacity
+        stub.updateList(
+            updateListRequest {
+                list = list {
+                    this.name = name
+                    this.capacity = capacity
+                }
+                updateMask = fieldMask {
+                    paths.add("capacity")
+                }
+            },
+        )
+    }
+
     override fun beta(): AgonesSdk.Beta = betaSdk
 
     override fun alpha(): AgonesSdk.Alpha = alphaSdk
@@ -182,6 +333,7 @@ class GrpcAgonesSdk(
      * @param channel The [channel] of the primary [Agones SDK][AgonesSdk] that is used for the communication with the
      * external network interface and that holds the related connections and resources.
      */
+    @Suppress("OVERRIDE_DEPRECATION")
     class GrpcBeta(channel: Channel) : AgonesSdk.Beta {
 
         /** The coroutine-based stub for the communication the external interface of the [Agones SDK][AgonesSdk]. */
@@ -190,7 +342,7 @@ class GrpcAgonesSdk(
         override suspend fun counterCount(name: String): Long {
             // call the endpoint with the counter name and return the response
             return stub.getCounter(
-                getCounterRequest {
+                betaGetCounterRequest {
                     this.name = name
                 },
             ).count
@@ -199,8 +351,8 @@ class GrpcAgonesSdk(
         override suspend fun counterCount(name: String, value: Long) {
             // call the endpoint with the counter name and the new count
             stub.updateCounter(
-                updateCounterRequest {
-                    counterUpdateRequest = counterUpdateRequest {
+                betaUpdateCounterRequest {
+                    counterUpdateRequest = betaCounterUpdateRequest {
                         this.name = name
                         this.count = Int64Value.of(value)
                     }
@@ -211,8 +363,8 @@ class GrpcAgonesSdk(
         override suspend fun incrementCounter(name: String) {
             // call the endpoint with the counter name
             stub.updateCounter(
-                updateCounterRequest {
-                    counterUpdateRequest = counterUpdateRequest {
+                betaUpdateCounterRequest {
+                    counterUpdateRequest = betaCounterUpdateRequest {
                         this.name = name
                         this.countDiff = 1L
                     }
@@ -223,8 +375,8 @@ class GrpcAgonesSdk(
         override suspend fun decrementCounter(name: String) {
             // call the endpoint with the counter name
             stub.updateCounter(
-                updateCounterRequest {
-                    counterUpdateRequest = counterUpdateRequest {
+                betaUpdateCounterRequest {
+                    counterUpdateRequest = betaCounterUpdateRequest {
                         this.name = name
                         this.countDiff = -1L
                     }
@@ -235,7 +387,7 @@ class GrpcAgonesSdk(
         override suspend fun counterCapacity(name: String): Long {
             // call the endpoint with the counter name and return the response
             return stub.getCounter(
-                getCounterRequest {
+                betaGetCounterRequest {
                     this.name = name
                 },
             ).capacity
@@ -249,8 +401,8 @@ class GrpcAgonesSdk(
 
             // call the endpoint with the counter name and the new capacity
             stub.updateCounter(
-                updateCounterRequest {
-                    counterUpdateRequest = counterUpdateRequest {
+                betaUpdateCounterRequest {
+                    counterUpdateRequest = betaCounterUpdateRequest {
                         this.name = name
                         this.capacity = Int64Value.of(capacity)
                     }
@@ -261,7 +413,7 @@ class GrpcAgonesSdk(
         override suspend fun listSize(name: String): Int {
             // call the endpoint with the list name and return the response
             return stub.getList(
-                getListRequest {
+                betaGetListRequest {
                     this.name = name
                 },
             ).valuesCount
@@ -270,7 +422,7 @@ class GrpcAgonesSdk(
         override suspend fun listValues(name: String): List<String> {
             // call the endpoint with the list name and return the response
             return stub.getList(
-                getListRequest {
+                betaGetListRequest {
                     this.name = name
                 },
             ).valuesList
@@ -279,7 +431,7 @@ class GrpcAgonesSdk(
         override suspend fun listContains(name: String, value: String): Boolean {
             // call the endpoint with the list name and return the response
             return stub.getList(
-                getListRequest {
+                betaGetListRequest {
                     this.name = name
                 },
             ).valuesList.contains(value)
@@ -288,7 +440,7 @@ class GrpcAgonesSdk(
         override suspend fun addListValue(name: String, value: String) {
             // call the endpoint with the list name and the entry to be added
             stub.addListValue(
-                addListValueRequest {
+                betaAddListValueRequest {
                     this.name = name
                     this.value = value
                 },
@@ -298,7 +450,7 @@ class GrpcAgonesSdk(
         override suspend fun removeListValue(name: String, value: String) {
             // call the endpoint with the list name and the entry to be removed
             stub.removeListValue(
-                removeListValueRequest {
+                betaRemoveListValueRequest {
                     this.name = name
                     this.value = value
                 },
@@ -308,7 +460,7 @@ class GrpcAgonesSdk(
         override suspend fun listCapacity(name: String): Long {
             // call the endpoint with the list name and return the response
             return stub.getList(
-                getListRequest {
+                betaGetListRequest {
                     this.name = name
                 },
             ).capacity
@@ -322,8 +474,8 @@ class GrpcAgonesSdk(
 
             // call the endpoint with the list name and new capacity
             stub.updateList(
-                updateListRequest {
-                    list = list {
+                betaUpdateListRequest {
+                    list = betaList {
                         this.name = name
                         this.capacity = capacity
                     }
@@ -337,83 +489,9 @@ class GrpcAgonesSdk(
 
     /**
      * The [GrpcAlpha] class provides gRPC-based implementations for all interfaces of the [Alpha-Channel][AgonesSdk.Alpha]
-     * of the [Agones SDK][AgonesSdk]. The implementation encapsulates the communication the external interface of the
-     * SDK and manages the corresponding stubs. This sub SDK operates on the same channel as the primary SDK and
-     * therefore shares its connections and related resources as well as its state.
-     *
-     * The creation of this object only creates the necessary stub and does not initiate any communication to the
-     * external SDK interface. It merely equips the SDK with means to communicate with the SDK, if requested by invoking
-     * any of the provided Alpha interfaces.
-     *
-     * @param channel The [channel] of the primary [Agones SDK][AgonesSdk] that is used for the communication with the
-     * external network interface and that holds the related connections and resources.
+     * of the [Agones SDK][AgonesSdk]. Agones currently offers no Alpha endpoints, so this channel is empty.
      */
-    class GrpcAlpha(channel: Channel) : AgonesSdk.Alpha {
-
-        /** The coroutine-based stub for the communication the external interface of the [Agones SDK][AgonesSdk]. */
-        private val stub: AlphaSDKGrpcKt.SDKCoroutineStub = AlphaSDKGrpcKt.SDKCoroutineStub(channel)
-
-        override suspend fun playerConnect(playerId: String): Boolean {
-            // call the endpoint with the player ID and return the response
-            return stub.playerConnect(
-                playerID {
-                    this.playerID = playerId
-                },
-            ).bool
-        }
-
-        override suspend fun playerDisconnect(playerId: String): Boolean {
-            // call the endpoint with the player ID and return the response
-            return stub.playerDisconnect(
-                playerID {
-                    this.playerID = playerId
-                },
-            ).bool
-        }
-
-        override suspend fun connectedPlayers(): List<String> {
-            // call the endpoint with an empty request and return the response
-            return stub.getConnectedPlayers(Alpha.Empty.getDefaultInstance())
-                .listList
-        }
-
-        override suspend fun isPlayerConnected(playerId: String): Boolean {
-            // call the endpoint with the player ID and return the response
-            return stub.isPlayerConnected(
-                playerID {
-                    this.playerID = playerId
-                },
-            ).bool
-        }
-
-        override suspend fun playerCount(): Long {
-            // call the endpoint with an empty request and return the response
-            return stub.getPlayerCount(
-                Alpha.Empty.getDefaultInstance(),
-            ).count
-        }
-
-        override suspend fun playerCapacity(): Long {
-            // call the endpoint with an empty request and return the response
-            return stub.getPlayerCapacity(
-                Alpha.Empty.getDefaultInstance(),
-            ).count
-        }
-
-        override suspend fun playerCapacity(capacity: Long) {
-            // check that the capacity is within allowed bounds
-            require(capacity >= 0) {
-                "The supplied capacity '$capacity' is not positive!"
-            }
-
-            // call the endpoint with the count and ignore the response
-            stub.setPlayerCapacity(
-                count {
-                    count = capacity
-                },
-            )
-        }
-    }
+    class GrpcAlpha : AgonesSdk.Alpha
 
     companion object {
         /** The logger that will be used to perform any logging for the methods of this class. */

@@ -209,6 +209,169 @@ interface AgonesSdk : AutoCloseable {
     fun watchGameServer(): Flow<GameServer>
 
     /**
+     * Retrieves the current count of the counter with the supplied [name]. The return value is guaranteed to match the
+     * value set within the SDK, even if the value was not yet synchronized with the Kubernetes resource. If no counter
+     * with this [name] exists, an appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's counter whose count should be queried.
+     *
+     * @return The current count of the counter with the supplied [name]. This is guaranteed to be between `0` and the
+     * capacity of this counter.
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#counters">Agones Documentation</a>
+     */
+    suspend fun counterCount(name: String): Long
+
+    /**
+     * Sets a new count for the counter with the supplied [name]. If no counter with this [name] exists or the [value]
+     * is not in the interval `[0, capacity]`, an appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's counter whose count should be modified.
+     * @param value The new count that should be applied to the desired counter.
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#counters">Agones Documentation</a>
+     */
+    suspend fun counterCount(name: String, value: Long)
+
+    /**
+     * Increases the current count for the counter with the supplied [name] by one. If no counter with this [name]
+     * exists or this operation would increase the corresponding counter above the current capacity, an appropriate
+     * exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's counter whose count should be incremented.
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#counters">Agones Documentation</a>
+     */
+    suspend fun incrementCounter(name: String)
+
+    /**
+     * Decreases the current count for the counter with the supplied [name] by one. If no counter with this [name]
+     * exists or this operation would decrease the corresponding counter below `0` (would get negative), an
+     * appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's counter whose count should be decremented.
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#counters">Agones Documentation</a>
+     */
+    suspend fun decrementCounter(name: String)
+
+    /**
+     * Retrieves the current capacity of the counter with the supplied [name]. The return value is guaranteed to match
+     * the value set within the SDK, even if the value was not yet synchronized with the Kubernetes resource. If no
+     * counter with this [name] exists, an appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's counter whose capacity should be queried.
+     *
+     * @return The current capacity of the counter with the supplied [name].
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#counters">Agones Documentation</a>
+     */
+    suspend fun counterCapacity(name: String): Long
+
+    /**
+     * Sets a new capacity for the counter with the supplied [name]. If no counter with this [name] exists, an
+     * appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's counter whose capacity should be modified.
+     * @param capacity The new capacity that should be applied to the desired counter.
+     *
+     * @throws IllegalArgumentException If the supplied [capacity] is negative.
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#counters">Agones Documentation</a>
+     */
+    suspend fun counterCapacity(name: String, capacity: Long)
+
+    /**
+     * Retrieves the current size of the list with the supplied [name]. The return value is guaranteed to match the
+     * value set within the SDK, even if the value was not yet synchronized with the Kubernetes resource. If no list
+     * with this [name] exists, an appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's list whose size should be queried.
+     *
+     * @return The current size of the list with the supplied [name]. This is guaranteed to be between `0` and the
+     * capacity of this list.
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#lists">Agones Documentation</a>
+     */
+    suspend fun listSize(name: String): Int
+
+    /**
+     * Retrieves the current entries of the list with the supplied [name]. The return value is guaranteed to match the
+     * value set within the SDK, even if the value was not yet synchronized with the Kubernetes resource. If no list
+     * with this [name] exists, an appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's list whose entries should be queried.
+     *
+     * @return The current entries of the list with the supplied [name].
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#lists">Agones Documentation</a>
+     */
+    suspend fun listValues(name: String): List<String>
+
+    /**
+     * Checks whether the specified [value] is within the list with the supplied [name]. The return value is guaranteed
+     * to match the value set within the SDK, even if the value was not yet synchronized with the Kubernetes resource.
+     * If no list with this [name] exists, an appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's list whose entries should be checked.
+     * @param value The value whose presence in the list should be checked.
+     *
+     * @return Whether the specified [value] is within the list with the supplied [name].
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#lists">Agones Documentation</a>
+     */
+    suspend fun listContains(name: String, value: String): Boolean
+
+    /**
+     * Adds the supplied [value] to the list with the supplied [name]. If no list with this [name] exists, the entry
+     * already exists in the list, or this operation would grow the corresponding list above the current capacity, an
+     * appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's list which should receive the new entry.
+     * @param value The new value that should be added to the specified list.
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#lists">Agones Documentation</a>
+     */
+    suspend fun addListValue(name: String, value: String)
+
+    /**
+     * Removes the supplied [value] from the list with the supplied [name]. If no list with this [name] exists or the
+     * specified entry does not exist, an appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's list for which the existing entry should be removed.
+     * @param value The existing value that should be removed from the specified list.
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#lists">Agones Documentation</a>
+     */
+    suspend fun removeListValue(name: String, value: String)
+
+    /**
+     * Retrieves the current capacity of the list with the supplied [name]. The return value is guaranteed to match the
+     * value set within the SDK, even if the value was not yet synchronized with the Kubernetes resource. If no list
+     * with this [name] exists, an appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's list whose capacity should be queried.
+     *
+     * @return The current capacity of the list with the supplied [name].
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#lists">Agones Documentation</a>
+     */
+    suspend fun listCapacity(name: String): Long
+
+    /**
+     * Sets a new capacity for the list with the supplied [name]. If no list with this [name] exists or the [capacity]
+     * is not in the interval `[0, 1000]`, an appropriate exception will be thrown.
+     *
+     * @param name The unique identifier of this instance's list whose capacity should be modified.
+     * @param capacity The new capacity that should be applied to the desired list.
+     *
+     * @throws IllegalArgumentException If the supplied [capacity] is negative.
+     *
+     * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#lists">Agones Documentation</a>
+     */
+    suspend fun listCapacity(name: String, capacity: Long)
+
+    /**
      * Closes all open resources that are associated with the [Agones SDK][AgonesSdk]. After this operation, this
      * instance of the [Agones SDK][AgonesSdk] may no longer be used, as all connections are no longer usable. This
      * method can be called any number of times without changing its behavior. It is guaranteed that after this call,
@@ -251,6 +414,9 @@ interface AgonesSdk : AutoCloseable {
      * only very few bugs are expected. As soon as the features have been tested enough and have proven to be useful
      * to the Agones system, they will be promoted to the Stable-Channel. The [Beta-Channel][Beta] can be retrieved
      * through [beta] from an instance of the [Agones SDK][AgonesSdk].
+     *
+     * Counters and Lists have been promoted to the Stable-Channel with Agones `1.63.0`. The endpoints in this channel
+     * are only kept for compatibility and will be removed once Agones drops them.
      */
     interface Beta {
 
@@ -258,10 +424,6 @@ interface AgonesSdk : AutoCloseable {
          * Retrieves the current count of the counter with the supplied [name]. The return value is guaranteed to match
          * the value set within the SDK, even if the value was not yet synchronized with the Kubernetes resource. If no
          * counter with this [name] exists, an appropriate exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's counter whose count should be queried.
          *
@@ -273,15 +435,12 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betagetcountercountkey">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.counterCount instead.")
         suspend fun counterCount(name: String): Long
 
         /**
          * Sets a new count for the counter with the supplied [name]. If no counter with this [name] exists or the
          * [value] is not in the interval `[0, capacity]`, an appropriate exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's counter whose count should be modified.
          * @param value The new count that should be applied to the desired counter.
@@ -291,16 +450,13 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betasetcountercountkey-amount">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.counterCount instead.")
         suspend fun counterCount(name: String, value: Long)
 
         /**
          * Increases the current count for the counter with the supplied [name]. If no counter with this [name] exists
          * or this operation would increase the corresponding counter above the current capacity, an appropriate
          * exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's counter whose count should be incremented.
          *
@@ -309,16 +465,13 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betaincrementcounterkey-amount">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.incrementCounter instead.")
         suspend fun incrementCounter(name: String)
 
         /**
          * Decreases the current count for the counter with the supplied [name]. If no counter with this [name] exists
          * or this operation would decrease the corresponding counter below `0` (would get negative), an appropriate
          * exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's counter whose count should be decremented.
          *
@@ -327,16 +480,13 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betadecrementcounterkey-amount">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.decrementCounter instead.")
         suspend fun decrementCounter(name: String)
 
         /**
          * Retrieves the current capacity of the counter with the supplied [name]. The return value is guaranteed to
          * match the value set within the SDK, even if the value was not yet synchronized with the Kubernetes resource.
          * If no counter with this [name] exists, an appropriate exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's counter whose capacity should be queried.
          *
@@ -348,15 +498,12 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betagetcountercapacitykey">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.counterCapacity instead.")
         suspend fun counterCapacity(name: String): Long
 
         /**
          * Sets a new capacity for the counter with the supplied [name]. If no counter with this [name] exists or the
          * [capacity] is not in the interval `[0, Long.MAX_VALUE]`, an appropriate exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's counter whose capacity should be modified.
          * @param capacity The new capacity that should be applied to the desired counter.
@@ -366,16 +513,13 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betasetcountercapacitykey-amount">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.counterCapacity instead.")
         suspend fun counterCapacity(name: String, capacity: Long)
 
         /**
          * Retrieves the current size of the list with the supplied [name]. The return value is guaranteed to match
          * the value set within the SDK, even if the value was not yet synchronized with the Kubernetes resource. If no
          * list with this [name] exists, an appropriate exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's list whose size should be queried.
          *
@@ -387,16 +531,13 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betagetlistlengthkey">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.listSize instead.")
         suspend fun listSize(name: String): Int
 
         /**
          * Retrieves the current entries of the list with the supplied [name]. The return value is guaranteed to match
          * the value set within the SDK, even if the value was not yet synchronized with the Kubernetes resource. If no
          * list with this [name] exists, an appropriate exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's list whose entries should be queried.
          *
@@ -408,16 +549,13 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betagetlistvalueskey">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.listValues instead.")
         suspend fun listValues(name: String): List<String>
 
         /**
          * Checks whether the specified [value] is within the list with the supplied [name]. The return value is
          * guaranteed to match the value set within the SDK, even if the value was not yet synchronized with the
          * Kubernetes resource. If no list with this [name] exists, an appropriate exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's list whose entries should be checked.
          *
@@ -428,16 +566,13 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betalistcontainskey-value">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.listContains instead.")
         suspend fun listContains(name: String, value: String): Boolean
 
         /**
          * Adds the supplied [value] to the list with the supplied [name]. If no list with this [name] exists, the entry
          * already exists in the list, or this operation would grow the corresponding list above the current
          * capacity, an appropriate exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's list which should receive the new entry.
          * @param value The new value that should be added to the specified list.
@@ -447,15 +582,12 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betaappendlistvaluekey-value">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.addListValue instead.")
         suspend fun addListValue(name: String, value: String)
 
         /**
          * Removes the supplied [value] from the list with the supplied [name]. If no list with this [name] exists or
          * the specified entry does not exist, an appropriate exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's list for which the existing entry should be removed.
          * @param value The existing value that should be removed from the specified list.
@@ -465,16 +597,13 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betaappendlistvaluekey-value">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.removeListValue instead.")
         suspend fun removeListValue(name: String, value: String)
 
         /**
          * Retrieves the current capacity of the list with the supplied [name]. The return value is guaranteed to
          * match the value set within the SDK, even if the value was not yet synchronized with the Kubernetes resource.
          * If no list with this [name] exists, an appropriate exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's list whose capacity should be queried.
          *
@@ -486,15 +615,12 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betagetlistcapacitykey">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.listCapacity instead.")
         suspend fun listCapacity(name: String): Long
 
         /**
          * Sets a new capacity for the list with the supplied [name]. If no list with this [name] exists or the
          * [capacity] is not in the interval `[0, 1000]`, an appropriate exception will be thrown.
-         *
-         * The [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) API will eventually supersede the
-         * specific player tracking APIs of the [AgonesSdk], as these cover a broader use-case and offer similar
-         * interfaces for tracking. Therefore, this method should be preferred.
          *
          * @param name The unique identifier of this instance's list whose capacity should be modified.
          * @param capacity The new capacity that should be applied to the desired list.
@@ -504,6 +630,7 @@ interface AgonesSdk : AutoCloseable {
          *
          * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#betasetlistcapacitykey-amount">Agones Documentation</a>
          */
+        @Deprecated("Counters and Lists are stable now, use AgonesSdk.listCapacity instead.")
         suspend fun listCapacity(name: String, capacity: Long)
     }
 
@@ -515,146 +642,11 @@ interface AgonesSdk : AutoCloseable {
      * been tested more and have proven to be useful to the Agones system, they will be promoted to the
      * [Beta-Channel][Beta]. The [Alpha-Channel][Alpha] can be retrieved through [alpha] from an instance of the
      * [Agones SDK][AgonesSdk].
+     *
+     * Agones currently offers no Alpha endpoints, as Player Tracking was removed in Agones `1.63.0` in favor of
+     * Counters and Lists.
      */
-    interface Alpha {
-
-        /**
-         * Adds a player with a specific unique identifier to the player list of this instance. This will increase the
-         * active player count and add the identifier to the Kubernetes resource eventually. The player will be
-         * guaranteed to be part of the player list of this instance, unless this instance is already full. The returned
-         * value is guaranteed to match the value set within the SDK, even if the value was not yet synchronized with
-         * the Kubernetes resource.
-         *
-         * If the [capacity][playerCapacity] of this instance has already been reached and the player cannot be added
-         * to the player list because of this reason, an internal exception will be thrown and no result will be
-         * returned for this method.
-         *
-         * The specific player tracking APIs of the [AgonesSdk] will eventually be superseded by the arbitrary
-         * [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) that cover a broader use-case and
-         * offer similar interfaces for tracking.
-         *
-         * @param playerId The unique identifier of the player that should be added to the player list of this instance.
-         *
-         * @return Whether this player was previously missing from the player list of this instance and the capacity has
-         * not yet been reached and whether the player could therefore be successfully added to the list.
-         *
-         * @throws NullPointerException If `null` is supplied as the player identifier and therefore no player can be
-         * derived from it.
-         *
-         * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#alphaplayerconnectplayerid">Agones Documentation</a>
-         */
-        suspend fun playerConnect(playerId: String): Boolean
-
-        /**
-         * Removes a player with a specific unique identifier from the player list of this instance. This will decrease
-         * the active player count and remove the identifier from the Kubernetes resource eventually. The player will
-         * then no longer be part of this instance. The return value is guaranteed to match the value set within the
-         * SDK, even if the value was not yet synchronized with the Kubernetes resource.
-         *
-         * The specific player tracking APIs of the [AgonesSdk] will eventually be superseded by the arbitrary
-         * [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) that cover a broader use-case and
-         * offer similar interfaces for tracking.
-         *
-         * @param playerId The unique identifier of the player that should be removed from the player list of this
-         * instance.
-         *
-         * @return Whether this player previously was in the player list of this instance and therefore could be
-         * successfully removed from it.
-         *
-         * @throws NullPointerException If `null` is supplied as the player identifier and therefore no player can be
-         * derived from it.
-         *
-         * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#alphaplayerdisconnectplayerid">Agones Documentation</a>
-         */
-        suspend fun playerDisconnect(playerId: String): Boolean
-
-        /**
-         * Retrieves the unique identifiers of the current players associated with (and therefore connected to) this
-         * instance. The return value is guaranteed to match the value set within the SDK, even if the value was not yet
-         * synchronized with the Kubernetes resource.
-         *
-         * The specific player tracking APIs of the [AgonesSdk] will eventually be superseded by the arbitrary
-         * [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) that cover a broader use-case and
-         * offer similar interfaces for tracking.
-         *
-         * @return A [list][List] of the unique identifiers of the currently connected players of this instance.
-         *
-         * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#alphagetconnectedplayers">Agones Documentation</a>
-         */
-        suspend fun connectedPlayers(): List<String>
-
-        /**
-         * Retrieves whether a player with a specific identifier is currently connected to this instance and is
-         * therefore present on the player list of this instance. The return value is guaranteed to match the value set
-         * within the SDK, even if the value was not yet synchronized with the Kubernetes resource.
-         *
-         * The specific player tracking APIs of the [AgonesSdk] will eventually be superseded by the arbitrary
-         * [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) that cover a broader use-case and
-         * offer similar interfaces for tracking.
-         *
-         * @param playerId The unique identifier of the player for whom to check if they are currently present in the
-         * player list of this instance.
-         *
-         * @return Whether the player with the supplied unique identifier is currently present in the player list of
-         * this instance.
-         *
-         * @throws NullPointerException If `null` is supplied as the player identifier and therefore no player can be
-         * derived from it.
-         *
-         * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#alphaisplayerconnectedplayerid">Agones Documentation</a>
-         */
-        suspend fun isPlayerConnected(playerId: String): Boolean
-
-        /**
-         * Retrieves the current number of players that are connected to this instance simultaneously. The return value
-         * is guaranteed to match the value set within the SDK, even if the value was not yet synchronized with the
-         * Kubernetes resource.
-         *
-         * The specific player tracking APIs of the [AgonesSdk] will eventually be superseded by the arbitrary
-         * [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) that cover a broader use-case and
-         * offer similar interfaces for tracking.
-         *
-         * @return The current number of players that are connected to this instance simultaneously.
-         *
-         * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#alphagetplayercount">Agones Documentation</a>
-         */
-        suspend fun playerCount(): Long
-
-        /**
-         * Retrieves the current capacity for the number of players that can be connected to this instance
-         * simultaneously. Once this capacity is reached, no further players can be added to this instance. The return
-         * value is guaranteed to match the value set within the SDK, even if this value was not yet synchronized with
-         * the Kubernetes resource.
-         *
-         * The specific player tracking APIs of the [AgonesSdk] will eventually be superseded by the arbitrary
-         * [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) that cover a broader use-case and
-         * offer similar interfaces for tracking.
-         *
-         * @return The current capacity for the number of players that can be connected to this instance simultaneously.
-         * The value `0` represents that no player should be allowed on this instance at all.
-         *
-         * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#alphagetplayercapacitycount">Agones Documentation</a>
-         */
-        suspend fun playerCapacity(): Long
-
-        /**
-         * Sets a new capacity for the number of players that can be connected to this instance simultaneously. The
-         * limit will not be enforced retroactively. That means, if there are currently more players on this instance,
-         * than the new capacity would allow, no new players will be allowed to connect on this instance, but existing
-         * players will not be disconnected from this instance.
-         *
-         * The specific player tracking APIs of the [AgonesSdk] will eventually be superseded by the arbitrary
-         * [Counts and Lists](https://github.com/googleforgames/agones/pull/2946) that cover a broader use-case and
-         * offer similar interfaces for tracking.
-         *
-         * @param capacity The new capacity for the number of simultaneously connected players for this instance. The
-         * value `0` represents that no player should be allowed on this instance at all.
-         *
-         * @throws IllegalArgumentException If a negative number is provided as the new player capacity.
-         * @see <a href="https://agones.dev/site/docs/guides/client-sdks/#alphasetplayercapacitycount">Agones Documentation</a>
-         */
-        suspend fun playerCapacity(capacity: Long)
-    }
+    interface Alpha
 
     companion object {
         /** The hostname of the Agones SDK sidecar from within a container of the same pod for the communication. */
